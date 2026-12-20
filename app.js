@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "2.1", VERSION_DATE = "Dec 19, 2026";
+  const VERSION = "2.2", VERSION_DATE = "Dec 19, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -54,7 +54,7 @@
   const thkTxt = (r) => r.thickness_in == null ? "?" : (+r.thickness_in) + '"';
   function toast(msg) {
     const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
-    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), 3200);
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), Math.max(3200, msg.length * 60));
   }
 
   // ---------- backend: Supabase REST, or local preview ----------
@@ -344,15 +344,29 @@
     $("addBtn").classList.remove("hidden"); $("gpsBtn").classList.remove("hidden");
   }
   function locate(cb) {
-    if (!navigator.geolocation) return toast("GPS isn't available on this device");
+    if (!navigator.geolocation) return toast("GPS isn't available on this device or browser.");
+    if (!window.isSecureContext) return toast("Location only works from the https:// link.");
     toast("Finding you…");
     navigator.geolocation.getCurrentPosition((p) => {
-      const ll = [p.coords.latitude, p.coords.longitude];
-      map.setView(ll, Math.max(map.getZoom(), 14));
+      const ll = L.latLng(p.coords.latitude, p.coords.longitude);
+      const inBay = (b) => L.latLngBounds(CFG.BAYS[b].bounds).pad(0.08).contains(ll);
+      // Standing in the other bay? Switch tabs first, since each map is locked to its own bay.
+      if (!inBay(bay)) { const other = bay === "little" ? "big" : "little"; if (inBay(other)) setBay(other); }
       if (meMarker) meMarker.remove();
-      meMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [18, 18] }) }).addTo(map);
-      cb && cb(ll);
-    }, () => toast("Couldn't get your location. Move the map by hand."), { enableHighAccuracy: true, timeout: 12000 });
+      meMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [18, 18] }), zIndexOffset: 2000 }).addTo(map);
+      if (inBay(bay)) {
+        map.setView(ll, Math.max(map.getZoom(), 14));
+        toast("You are here (blue dot)");
+        cb && cb([ll.lat, ll.lng]);
+      } else {
+        const c = L.latLngBounds(CFG.BAYS[bay].bounds).getCenter();
+        toast("You're about " + Math.round(dist({ lat: ll.lat, lng: ll.lng }, c) / 1609) + " miles from " + CFG.BAYS[bay].name + ". Your blue dot shows once you're near the bay.");
+      }
+    }, (err) => {
+      if (err && err.code === 1) toast("Location is blocked. Allow it in your browser: tap the lock icon by the address, then Permissions > Location.");
+      else if (err && err.code === 3) toast("GPS took too long. Step outside or try again.");
+      else toast("Couldn't get your location. Move the map by hand.");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   }
   function openForm() {
     const c = map.getCenter();
