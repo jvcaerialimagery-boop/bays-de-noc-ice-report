@@ -1,0 +1,32 @@
+{
+  "name": "Bays De Noc Ice Report",
+  "short_name": "Ice Report",
+  "description": "Community ice reports for Little and Big Bay De Noc. User-submitted. No ice is safe ice.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d2a44",
+  "theme_color": "#0d2a44",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "scope": "./",
+  "orientation": "portrait"
+}
