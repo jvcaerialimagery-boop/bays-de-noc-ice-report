@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "2.7", VERSION_DATE = "Dec 20, 2026";
+  const VERSION = "2.8", VERSION_DATE = "Dec 20, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -169,11 +169,11 @@
   function gate() {
     let ok = false;
     try { ok = sessionStorage.getItem("bdn_ok") === "1"; } catch {}
-    const a = $("agree1"), b = $("agree2"), btn = $("enter");
-    const upd = () => (btn.disabled = !(a.checked && b.checked));
-    a.addEventListener("change", upd); b.addEventListener("change", upd);
+    const a = $("agree1"), btn = $("enter");
+    const upd = () => (btn.disabled = !a.checked);
+    a.addEventListener("change", upd);
     btn.addEventListener("click", () => {
-      if (!(a.checked && b.checked)) return;
+      if (!a.checked) return;
       try { sessionStorage.setItem("bdn_ok", "1"); } catch {}
       $("gate").classList.add("hidden");
       map && map.invalidateSize();
