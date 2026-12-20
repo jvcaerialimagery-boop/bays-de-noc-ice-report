@@ -21,7 +21,7 @@ window.ICE_CONFIG = {
         { id: "rapid",     name: "Rapid River Mouth",           lat: 45.91464, lng: -86.96549 },
         { id: "kipling",   name: "Kipling",                     lat: 45.86334, lng: -87.01822 },
         { id: "hunters",   name: "Hunters Point",               lat: 45.84489, lng: -86.97610 },
-        { id: "saunders",  name: "Saunders Point",              lat: 45.84470, lng: -87.00330 },
+        { id: "saunders",  name: "Saunders Point",              lat: 45.84750, lng: -86.99950 },
         { id: "gladstone", name: "Gladstone Marina",            lat: 45.83895, lng: -87.01966 },
         { id: "marble",    name: "Lake Shore Dr at Marble Ave", lat: 45.83670, lng: -87.03300 },
         { id: "escriver",  name: "Escanaba River Mouth",        lat: 45.77807, lng: -87.06436 },
