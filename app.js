@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "2.4", VERSION_DATE = "Dec 19, 2026";
+  const VERSION = "2.5", VERSION_DATE = "Dec 19, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -198,7 +198,7 @@
   }
   function drawPins() {
     layer.clearLayers();
-    [...reports].reverse().forEach((r) => {
+    reports.filter((r) => showOld || ageH(r) <= FRESH_H).reverse().forEach((r) => {
       const lv = level(r), a = ageH(r);
       const op = a < 12 ? 1 : a < 24 ? 0.85 : a < 48 ? 0.55 : 0.35;
       const m = L.marker([r.lat, r.lng], {
@@ -256,11 +256,15 @@
     }).join("");
 
     // quick stats
-    const day = reports.filter((r) => ageH(r) <= 24);
+    const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+    const day = reports.filter((r) => new Date(r.created_at) >= midnight);
+    const h48 = reports.filter((r) => ageH(r) <= 48), d7 = reports.filter((r) => ageH(r) <= OLD_H);
     const meas = fresh.filter((r) => r.thickness_in != null).map((r) => +r.thickness_in);
     const stat = (n, l, cls) => `<div class="st ${cls || ""}"><b>${esc(n)}</b><span>${esc(l)}</span></div>`;
     $("stats").innerHTML =
-      stat(day.length, day.length === 1 ? "report today" : "reports today") +
+      stat(day.length, "today") +
+      stat(h48.length, "last 48 hr") +
+      stat(d7.length, "last 7 days") +
       stat(meas.length ? Math.min(...meas) + '"' : "–", "thinnest, 48 hr", meas.length && Math.min(...meas) < 4 ? "bad" : "") +
       stat(fresh[0] ? ago(fresh[0].created_at) : "–", "latest report") +
       stat(dz.length, dz.length === 1 ? "danger report" : "danger reports", dz.length ? "bad" : "ok");
@@ -293,7 +297,7 @@
   // ---------- load ----------
   async function load() {
     try {
-      reports = await api.list(bay, showOld ? OLD_H : FRESH_H);
+      reports = await api.list(bay, OLD_H); // always load 7 days for the counts; the list and map show 48 hr unless "7 days" is on
       render();
     } catch (e) {
       $("liveTxt").textContent = "Offline";
