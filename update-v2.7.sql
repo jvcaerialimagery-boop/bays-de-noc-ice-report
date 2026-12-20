@@ -1,9 +1,11 @@
--- Bays De Noc Ice Report v2.6: reporter reputation and fair voting.
+-- Bays De Noc Ice Report v2.7 update: reporter reputation, fair voting, on-site check, posting limit.
 -- Paste all of this into Supabase > SQL Editor > New query and press Run. Safe to run again.
 
 -- 1. Each phone gets an anonymous random ID. It is stored with its reports but never shown to anyone.
 alter table public.reports add column if not exists reporter_id uuid;
 create index if not exists reports_reporter on public.reports (reporter_id);
+-- v2.7: true when the phone's GPS was within half a mile of the pin when the report was posted.
+alter table public.reports add column if not exists onsite boolean;
 
 -- 2. One vote per phone per report.
 create table if not exists public.votes (
@@ -18,7 +20,7 @@ revoke all on public.votes from anon, authenticated;
 
 -- 3. Hide reporter IDs from public reads (they can still be written with a new report).
 revoke select on public.reports from anon, authenticated;
-grant select (id, created_at, bay, lat, lng, access_point, thickness_in, ice_type, conditions, travel, danger, notes, photo_path, confirms, flags)
+grant select (id, created_at, bay, lat, lng, access_point, thickness_in, ice_type, conditions, travel, danger, notes, photo_path, confirms, flags, onsite)
   on public.reports to anon, authenticated;
 grant insert on public.reports to anon, authenticated;
 
@@ -32,7 +34,8 @@ select r.id, r.created_at, r.bay, r.lat, r.lng, r.access_point, r.thickness_in, 
        r.travel, r.danger, r.notes, r.photo_path, r.confirms, r.flags,
        coalesce(s.n, 1)::int as rep_reports,
        coalesce(s.c, 0)::int as rep_confirms,
-       coalesce(s.f, 0)::int as rep_flags
+       coalesce(s.f, 0)::int as rep_flags,
+       r.onsite
 from public.reports r
 left join lateral (
   select count(*) as n, sum(x.confirms) as c, sum(x.flags) as f
@@ -65,15 +68,15 @@ end $$;
 revoke all on function public.vote_report(uuid, text, uuid) from public;
 grant execute on function public.vote_report(uuid, text, uuid) to anon, authenticated;
 
--- 7. Flood guard: whole app max 30 reports/minute, one phone max 10 reports/hour.
+-- 7. Flood guard: whole app max 30 reports/minute, one phone max 5 reports/hour.
 create or replace function public.flood_guard() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if (select count(*) from public.reports where created_at > now() - interval '1 minute') >= 30 then
     raise exception 'Too many reports right now, try again in a minute';
   end if;
   if new.reporter_id is not null and
-     (select count(*) from public.reports where reporter_id = new.reporter_id and created_at > now() - interval '1 hour') >= 10 then
-    raise exception 'You have posted a lot of reports this hour. Please wait a bit.';
+     (select count(*) from public.reports where reporter_id = new.reporter_id and created_at > now() - interval '1 hour') >= 5 then
+    raise exception 'Limit reached: 5 reports per hour from one phone. Please wait a bit.';
   end if;
   return new;
 end $$;

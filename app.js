@@ -1,12 +1,13 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "2.6", VERSION_DATE = "Dec 19, 2026";
+  const VERSION = "2.7", VERSION_DATE = "Dec 20, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
   const H = 3600e3;
   const FRESH_H = 48, OLD_H = 24 * 7, NEAR_M = 1609; // one mile
+  const ONSITE_M = 805, CLASH_M = 1000, CLASH_H = 12, PER_HOUR = 5, THIN_IN = 2; // half a mile; 1 km and 12 hr for "nearby"; posts per phone per hour
   const $ = (id) => document.getElementById(id);
 
   const CONDS = [
@@ -94,8 +95,8 @@
         method: "POST", headers: this.h({ "Content-Type": "application/json", Prefer: "return=representation" }), body: JSON.stringify(body)
       });
       let r = await post(Object.assign({ reporter_id: DEVICE }, rep));
-      if (!r.ok && r.status === 400) r = await post(rep); // older database without reporter IDs
-      if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch {} throw new Error(/hour|minute/.test(m) ? m : "Could not save report (" + r.status + ")"); }
+      if (!r.ok && r.status === 400) { const b = Object.assign({}, rep); delete b.onsite; r = await post(b); } // database update not run yet
+      if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch {} throw new Error(/hour|minute|Limit/.test(m) ? m : "Could not save report (" + r.status + ")"); }
       return (await r.json())[0];
     },
     async vote(id, kind) {
@@ -141,9 +142,9 @@
     const t = (h) => new Date(Date.now() - h * H).toISOString();
     const s = (o) => Object.assign({ id: "sample-" + Math.random().toString(36).slice(2), confirms: 0, flags: 0, photo_path: null, sample: true }, o);
     return [
-      s({ bay: "little", created_at: t(1.5), lat: 45.836, lng: -87.003, access_point: "Gladstone Marina", thickness_in: 6.5, ice_type: "clear", conditions: ["snow"], travel: "foot", danger: "none", notes: "Sample report. Good clear ice off the harbor, drilled every 100 ft.", confirms: 3, rep_reports: 6, rep_confirms: 11, rep_flags: 1 }),
-      s({ bay: "little", created_at: t(3), lat: 45.905, lng: -86.975, access_point: "Rapid River Mouth", thickness_in: null, ice_type: "slush", conditions: ["open_near", "current"], travel: "none", danger: "open_water", notes: "Sample report. Open water at the river mouth, stay well south." }),
-      s({ bay: "little", created_at: t(9), lat: 45.78, lng: -87.025, access_point: "Kipling", thickness_in: 3.5, ice_type: "white", conditions: ["cracks", "water_on"], travel: "foot", danger: "none", notes: "Sample report. Thin and wet near shore.", flags: 1, rep_reports: 1, rep_confirms: 0, rep_flags: 1 }),
+      s({ bay: "little", created_at: t(1.5), lat: 45.836, lng: -87.003, access_point: "Gladstone Marina", thickness_in: 6.5, ice_type: "clear", conditions: ["snow"], travel: "foot", danger: "none", notes: "Sample report. Good clear ice off the harbor, drilled every 100 ft.", onsite: true, confirms: 3, rep_reports: 6, rep_confirms: 11, rep_flags: 1 }),
+      s({ bay: "little", created_at: t(3), lat: 45.905, lng: -86.975, access_point: "Rapid River Mouth", thickness_in: null, ice_type: "slush", conditions: ["open_near", "current"], travel: "none", danger: "open_water", notes: "Sample report. Open water at the river mouth, stay well south.", onsite: false }),
+      s({ bay: "little", created_at: t(9), lat: 45.78, lng: -87.025, access_point: "Kipling", thickness_in: 3.5, ice_type: "white", conditions: ["cracks", "water_on"], travel: "foot", danger: "none", notes: "Sample report. Thin and wet near shore.", onsite: true, flags: 2, rep_reports: 1, rep_confirms: 0, rep_flags: 1 }),
       s({ bay: "little", created_at: t(30), lat: 45.752, lng: -87.03, access_point: "Escanaba (Ludington Park)", thickness_in: 9, ice_type: "mixed", conditions: ["ridge"], travel: "atv", danger: "none", notes: "Sample report. Pressure ridge about a quarter mile out." }),
       s({ bay: "big", created_at: t(2), lat: 45.79, lng: -86.575, access_point: "Garden Bay", thickness_in: 7, ice_type: "clear", conditions: [], travel: "sled", danger: "none", notes: "Sample report. Solid in Garden Bay.", confirms: 2 }),
       s({ bay: "big", created_at: t(6), lat: 45.835, lng: -86.68, access_point: "Nahma", thickness_in: 2.5, ice_type: "clear", conditions: ["cracks", "current"], travel: "foot", danger: "went_through", notes: "Sample report. Leg went through near the Sturgeon River mouth. Stay off." }),
@@ -155,7 +156,7 @@
   let bay = location.hash === "#big" ? "big" : "little";
   let showOld = false;
   let reports = [];
-  let map, layer, apLayer, meMarker, pickLatLng = null, photoBlob = null;
+  let map, layer, apLayer, meMarker, pickLatLng = null, photoBlob = null, lastFix = null, site = null;
   const voted = store.get("bdn_votes", {});
   const mine = store.get("bdn_mine", {});
   // Anonymous ID for this phone: never shown to anyone, used only to build a reporter track record and stop double-voting.
@@ -221,7 +222,7 @@
     layer.clearLayers();
     reports.filter((r) => showOld || ageH(r) <= FRESH_H).reverse().forEach((r) => {
       const lv = level(r), a = ageH(r);
-      const op = a < 12 ? 1 : a < 24 ? 0.85 : a < 48 ? 0.55 : 0.35;
+      const op = faded(r) ? 0.3 : a < 12 ? 1 : a < 24 ? 0.85 : a < 48 ? 0.55 : 0.35;
       const m = L.marker([r.lat, r.lng], {
         icon: L.divIcon({ className: "", html: `<div class="pin ${lv}"><span>${esc(lv === "danger" ? "!" : thkTxt(r))}</span></div>`, iconSize: [40, 40], iconAnchor: [4, 40], popupAnchor: [16, -38] }),
         opacity: op, zIndexOffset: lv === "danger" ? 1000 : 0
@@ -240,7 +241,14 @@
     if (r.danger && r.danger !== "none") tags.unshift(`<span class="tag bad">${esc(DANGER[r.danger])}</span>`);
     const v = voted[r.id] || mine[r.id];
     if (r.flags >= 1 && r.flags >= (r.confirms || 0)) tags.push(`<span class="tag bad">Disputed: ${+r.flags} flag${r.flags > 1 ? "s" : ""}</span>`);
-    return `<article class="card rep ${lv === "danger" ? "danger" : ""} ${a > 24 ? "old" : ""}" id="r-${esc(r.id)}">
+    const cl = clash(r);
+    if (cl) tags.push(`<span class="tag warn">Disputed: ${cl} nearby report${cl > 1 ? "s" : ""} disagree</span>`);
+    if (needsPhotoR(r) && !r.photo_path) tags.push(`<span class="tag warn">No photo, unverified</span>`);
+    if (r.onsite === true) tags.unshift(`<span class="tag good">📍 Posted on the ice</span>`);
+    else if (r.onsite === false) tags.unshift(`<span class="tag">Posted remotely</span>`);
+    const fd = faded(r);
+    return `<article class="card rep ${lv === "danger" ? "danger" : ""} ${a > 24 ? "old" : ""} ${fd ? "faded" : ""}" id="r-${esc(r.id)}">
+      ${fd ? `<div class="fadenote">Flagged by ${+r.flags} people and not confirmed yet, so it's faded. Confirm it if you saw the same thing.</div>` : ""}
       <div class="thk" style="background:${COLOR[lv]}">${esc(thkTxt(r))}<small>${r.thickness_in == null ? "not measured" : "thick"}</small></div>
       <h3>${esc(ICE[r.ice_type] || "Ice")}${r.access_point ? " near " + esc(r.access_point) : ""}</h3>
       <div class="when">${esc(stamp(r.created_at))} · ${esc(ago(r.created_at))} · ${esc(TRAVEL[r.travel] || "")}</div>
@@ -255,6 +263,26 @@
         <button data-share="${esc(r.id)}">Share</button>
       </div>
     </article>`;
+  }
+  // A danger claim or very thin ice needs a photo to count fully.
+  function needsPhotoR(r) { return (r.danger && r.danger !== "none") || (r.thickness_in != null && +r.thickness_in <= THIN_IN); }
+  // Faded: 2+ flags and nobody has confirmed it yet. (3+ flags that outnumber confirms are hidden by the server.)
+  function faded(r) { return !mine[r.id] && (+r.flags || 0) >= 2 && !(+r.confirms); }
+  // Conflict check: how many recent reports within 1 km clearly disagree with this one. 0 means no conflict.
+  function clash(r) {
+    const t0 = new Date(r.created_at);
+    const nb = reports.filter((x) => x.id !== r.id && !faded(x) && dist(x, r) <= CLASH_M && Math.abs(new Date(x.created_at) - t0) <= CLASH_H * H);
+    const isDz = r.danger === "open_water";
+    if (isDz) {
+      if (nb.some((x) => x.danger && x.danger !== "none")) return 0;
+      const thick = nb.filter((x) => x.thickness_in != null && +x.thickness_in >= 5);
+      return thick.length >= 2 ? thick.length : 0;
+    }
+    if (r.thickness_in == null) return 0;
+    const t = +r.thickness_in;
+    const m = nb.filter((x) => x.thickness_in != null && !(x.danger && x.danger !== "none"));
+    const off = m.filter((x) => Math.abs(+x.thickness_in - t) >= 3 && Math.max(+x.thickness_in, t) >= 2 * Math.min(+x.thickness_in, t));
+    return off.length >= 2 && off.length > m.length - off.length ? off.length : 0;
   }
   // Reporter track record, built from how other people voted on this reporter's reports.
   function repBadge(r) {
@@ -288,12 +316,12 @@
       `<div class="empty">No reports for ${esc(CFG.BAYS[bay].name)} in the last ${showOld ? "7 days" : "48 hours"}. If you're out there, tap <b>+ Report ice</b>. No report does not mean the ice is safe.</div>`;
 
     // danger banner
-    const dz = reports.filter((r) => r.danger && r.danger !== "none" && ageH(r) <= FRESH_H);
+    const dz = reports.filter((r) => r.danger && r.danger !== "none" && ageH(r) <= FRESH_H && !faded(r));
     $("danger").classList.toggle("hidden", !dz.length);
     $("dangerList").innerHTML = dz.map((r) => `<li><b>${esc(DANGER[r.danger])}</b>${r.access_point ? " near " + esc(r.access_point) : ""}, ${esc(ago(r.created_at))}. <button data-show="${esc(r.id)}">Show on map</button></li>`).join("");
 
     // access points
-    const fresh = reports.filter((r) => ageH(r) <= FRESH_H);
+    const fresh = reports.filter((r) => ageH(r) <= FRESH_H && !faded(r));
     $("aps").innerHTML = CFG.BAYS[bay].access.map((p) => {
       const near = fresh.filter((r) => r.access_point === p.name || dist(p, r) <= NEAR_M);
       const dzr = near.find((r) => level(r) === "danger");
@@ -327,7 +355,7 @@
   // ---------- my spots ----------
   function renderSpots() {
     const spots = store.get("bdn_spots", []).filter((s) => s.bay === bay);
-    const dz = reports.filter((r) => level(r) === "danger" && ageH(r) <= FRESH_H);
+    const dz = reports.filter((r) => level(r) === "danger" && ageH(r) <= FRESH_H && !faded(r));
     $("spots").innerHTML = spots.length ? spots.map((s) => {
       const hit = dz.find((r) => dist(s, r) <= NEAR_M);
       return `<div class="card spot ${hit ? "alert" : ""}"><div><b>${esc(s.name)}</b><br><span class="note" style="margin:0">${hit ? `<b style="color:var(--red)">${esc(DANGER[hit.danger])} reported ${esc(miles(dist(s, hit)))} mi away, ${esc(ago(hit.created_at))}</b>` : "No danger reported nearby in 48 hr"}</span></div>
@@ -403,6 +431,7 @@
     toast("Finding you…");
     navigator.geolocation.getCurrentPosition((p) => {
       const ll = L.latLng(p.coords.latitude, p.coords.longitude);
+      lastFix = { lat: ll.lat, lng: ll.lng, acc: p.coords.accuracy, t: Date.now() };
       const inBay = (b) => L.latLngBounds(CFG.BAYS[b].bounds).pad(0.08).contains(ll);
       // Standing in the other bay? Switch tabs first, since each map is locked to its own bay.
       if (!inBay(bay)) { const other = bay === "little" ? "big" : "little"; if (inBay(other)) setBay(other); }
@@ -432,13 +461,49 @@
     $("locTxt").textContent = `${CFG.BAYS[bay].name}: ${pickLatLng.lat.toFixed(4)}, ${pickLatLng.lng.toFixed(4)}`;
     $("formTitle").textContent = "Report ice: " + CFG.BAYS[bay].name;
     $("formErr").textContent = "";
+    checkSite(); updPhoto();
     $("sheet").classList.remove("hidden");
     document.body.style.overflow = "hidden";
   }
+  // On-site check: compare the phone's GPS with the pin. Reports within half a mile are marked "Posted on the ice".
+  function siteFrom(fx) {
+    const d = dist(fx, pickLatLng);
+    site = { onsite: d <= ONSITE_M && fx.acc <= 500, d };
+    $("siteTxt").className = "site " + (site.onsite ? "on" : "off");
+    $("siteTxt").textContent = site.onsite ? "📍 You're at the pin. This report will show as Posted on the ice."
+      : "You're " + (d < 1609 ? Math.round(d * 3.281) + " ft" : miles(d) + " mi") + " from the pin. This report will show as Posted remotely.";
+  }
+  function checkSite() {
+    site = null;
+    const el = $("siteTxt"); el.className = "site"; 
+    if (lastFix && Date.now() - lastFix.t < 3 * 60e3) return siteFrom(lastFix);
+    if (!navigator.geolocation || !window.isSecureContext) { el.textContent = "No GPS. This report will show as Posted remotely."; return; }
+    el.textContent = "Checking your GPS to mark this report as on the ice…";
+    navigator.geolocation.getCurrentPosition((p) => {
+      lastFix = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
+      if (pickLatLng) siteFrom(lastFix);
+    }, () => { el.className = "site off"; el.textContent = "Location is off, so this report will show as Posted remotely. Allow location to mark it as on the ice."; },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+  // Photo rules: danger or 2" or less needs a photo taken with the camera right now.
+  function photoNeeded() {
+    const f = $("form"), t = parseFloat($("thk").value);
+    return f.danger.value !== "none" || (!$("noMeasure").checked && t <= THIN_IN);
+  }
+  function updPhoto() {
+    const need = photoNeeded();
+    $("photoLbl").textContent = need ? "Photo (required for danger or 2\" or less)" : "Photo (optional)";
+    $("photoNeed").classList.toggle("hidden", !need);
+    $("galBtn").classList.toggle("hidden", need);
+    $("noPhotoRow").classList.toggle("hidden", !need);
+    return need;
+  }
+  function openCamera() { $("photo").setAttribute("capture", "environment"); $("photo").click(); }
+  function postsLastHour() { return store.get("bdn_posts", []).filter((t) => Date.now() - t < H); }
   function closeForm() { $("sheet").classList.add("hidden"); document.body.style.overflow = ""; }
   function resetForm() {
     $("form").reset(); $("thk").value = "4"; $("thk").disabled = false;
-    photoBlob = null; $("photoPrev").classList.add("hidden"); $("photoPrev").removeAttribute("src");
+    photoBlob = null; $("photoPrev").classList.add("hidden"); $("photoPrev").removeAttribute("src"); $("camBtn").textContent = "📷 Take photo";
   }
   async function shrink(file) {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
@@ -454,19 +519,24 @@
     const no = $("noMeasure").checked;
     const t = parseFloat($("thk").value);
     if (!no && !(t >= 0 && t <= 60)) { err.textContent = "Enter a thickness between 0 and 60 inches, or tick \"I didn't measure it\"."; return; }
+    const recent = postsLastHour();
+    if (recent.length >= PER_HOUR) { err.textContent = "Limit reached: " + PER_HOUR + " reports per hour from one phone. Try again in about " + Math.max(1, Math.ceil((Math.min(...recent) + H - Date.now()) / 60e3)) + " min."; return; }
+    if (updPhoto() && !photoBlob && !$("noPhoto").checked) { err.textContent = "Danger and 2\" or thinner reports need a photo. Opening your camera…"; openCamera(); return; }
     const rep = {
       bay, lat: pickLatLng.lat, lng: pickLatLng.lng,
       access_point: $("apSel").value || null,
       thickness_in: no ? null : Math.round(t * 2) / 2,
       ice_type: f.ice.value, travel: f.travel.value, danger: f.danger.value,
       conditions: [...document.querySelectorAll("#condChips input:checked")].map((i) => i.value),
-      notes: $("notes").value.trim().slice(0, 500) || null, photo_path: null
+      notes: $("notes").value.trim().slice(0, 500) || null, photo_path: null,
+      onsite: site ? site.onsite : false
     };
     btn.disabled = true; btn.textContent = "Sending…"; err.textContent = "";
     try {
       if (photoBlob) rep.photo_path = await api.upload(photoBlob);
       const saved = await api.add(rep);
       if (saved && saved.id) { mine[saved.id] = 1; store.set("bdn_mine", mine); }
+      store.set("bdn_posts", postsLastHour().concat(Date.now()));
       closeForm(); resetForm();
       toast("Thanks! Report posted " + stamp(saved.created_at));
       await load();
@@ -514,11 +584,17 @@
     $("form").addEventListener("submit", submit);
     $("minus").addEventListener("click", () => { const v = Math.max(0, (parseFloat($("thk").value) || 0) - 0.5); $("thk").value = v; });
     $("plus").addEventListener("click", () => { const v = Math.min(60, (parseFloat($("thk").value) || 0) + 0.5); $("thk").value = v; });
-    $("noMeasure").addEventListener("change", (e) => { $("thk").disabled = e.target.checked; });
+    $("noMeasure").addEventListener("change", (e) => { $("thk").disabled = e.target.checked; updPhoto(); });
+    $("thk").addEventListener("input", updPhoto);
+    ["minus", "plus"].forEach((id) => $(id).addEventListener("click", updPhoto));
+    // Picking a danger opens the camera right away.
+    document.querySelectorAll('#dangerChips input').forEach((i) => i.addEventListener("change", () => { if (updPhoto() && !photoBlob && i.value !== "none") openCamera(); }));
+    $("camBtn").addEventListener("click", openCamera);
+    $("galBtn").addEventListener("click", () => { $("photo").removeAttribute("capture"); $("photo").click(); });
     $("photo").addEventListener("change", async (e) => {
-      const f = e.target.files[0]; photoBlob = null; $("photoPrev").classList.add("hidden");
-      if (!f) return;
-      try { photoBlob = await shrink(f); $("photoPrev").src = URL.createObjectURL(photoBlob); $("photoPrev").classList.remove("hidden"); }
+      const f = e.target.files[0]; if (!f) return;
+      photoBlob = null; $("photoPrev").classList.add("hidden");
+      try { photoBlob = await shrink(f); $("photoPrev").src = URL.createObjectURL(photoBlob); $("photoPrev").classList.remove("hidden"); $("camBtn").textContent = "📷 Retake photo"; $("formErr").textContent = ""; }
       catch { $("formErr").textContent = "That photo couldn't be read. Try another."; }
     });
     $("oldBtn").addEventListener("click", (e) => { showOld = !showOld; e.currentTarget.setAttribute("aria-pressed", showOld); load(); });
@@ -546,7 +622,7 @@
           voted[id] = t.dataset.vote; store.set("bdn_votes", voted);
           if (res === "own") toast("You can't confirm or flag your own report.");
           else if (res === "dup") toast("You already voted on this report.");
-          else toast(t.dataset.vote === "flag" ? "Flagged. Reports flagged by 3+ people that outnumber confirmations are hidden." : "Thanks for confirming");
+          else toast(t.dataset.vote === "flag" ? "Flagged. A report with 2 flags fades until someone confirms it, and 3+ flags that outnumber confirmations hide it." : "Thanks for confirming");
           load();
         }
         catch { t.disabled = false; toast("Couldn't send that. Try again."); }

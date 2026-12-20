@@ -168,6 +168,15 @@ section h2{font-size:28px;margin-bottom:4px}
 .repb{font-size:13px;margin-top:4px;color:var(--mute)}.repb b{font-weight:700}
 .repb.good b{color:var(--green)}.repb.bad b{color:var(--red)}.repb.new b{color:#6b7d8c}.repb.reg b{color:var(--blue)}.repb.you{color:var(--lake);font-weight:700}
 .rep.hl{outline:3px solid #ffb703;outline-offset:2px}
+.tag.good{background:#e3f6ea;border-color:#a9dcbc;color:#1d6b3c;font-weight:600}
+.tag.warn{background:#fff3dc;border-color:#f3cf8a;color:#8a5200;font-weight:600}
+.rep.faded{opacity:.45}.rep.faded:hover,.rep.faded.hl{opacity:1}
+.fadenote{font-size:13px;color:#8a5200;font-weight:600;margin-bottom:6px}
+.site{font-size:14px;margin:6px 0 0;color:var(--mute)}.site.on{color:#1d6b3c;font-weight:600}.site.off{color:#8a5200}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photobtns{display:flex;gap:8px;flex-wrap:wrap}.photobtns button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--ice2);background:var(--ice);font:inherit;font-weight:700;color:var(--lake)}
+#camBtn{background:var(--lake);color:#fff;border-color:var(--lake)}
+.hint.need{color:#8a5200;font-weight:600}
 .rep.danger{border:2px solid var(--red);background:#fff7f8}
 .empty{padding:22px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:var(--r)}
 
@@ -388,6 +397,7 @@ textarea{min-height:84px;resize:vertical}
   <form id="form" novalidate aria-labelledby="formTitle">
     <h2 id="formTitle">Report ice</h2>
     <div class="locline"><span id="locTxt">Location</span><button type="button" id="moveBtn">Move pin</button></div>
+    <p id="siteTxt" class="site" role="status"></p>
 
     <fieldset class="fs">
       <legend>Danger?</legend>
@@ -447,9 +457,12 @@ textarea{min-height:84px;resize:vertical}
     </fieldset>
 
     <fieldset class="fs">
-      <legend><label for="photo">Photo (optional)</label></legend>
-      <input type="file" id="photo" accept="image/*">
+      <legend id="photoLbl">Photo (optional)</legend>
+      <p id="photoNeed" class="hint need hidden">Danger and thin-ice reports need a photo taken now, so people can trust the warning. Your camera opens automatically.</p>
+      <input type="file" id="photo" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
+      <div class="photobtns"><button type="button" id="camBtn">📷 Take photo</button><button type="button" id="galBtn">Choose from gallery</button></div>
       <img id="photoPrev" class="hidden" alt="Photo preview">
+      <label class="chk hidden" id="noPhotoRow"><input type="checkbox" id="noPhoto"> I can't take a photo right now (it will be marked "No photo, unverified")</label>
     </fieldset>
 
     <p class="stamp">The date and time are added automatically when you submit. No name or account needed.</p>
@@ -485,18 +498,23 @@ textarea{min-height:84px;resize:vertical}
       <li>Anchor icons are boat launches. The list under the map shows the latest report near each one.</li>
       <li>Pins fade as they age and disappear after 48 hours, because ice changes fast. Tap <b>Show up to 7 days</b> to see older ones.</li>
       <li>Tap any pin for details, the exact time, and a photo if one was added.</li>
+      <li>Faded cards and pins have been flagged by 2 or more people and not confirmed yet. Treat them with extra doubt.</li>
     </ul>
     <h3>Posting a report</h3>
     <ol>
       <li>Tap the red <b>+ Report ice</b> button.</li>
       <li>Move the map until the red pin is on your spot, or tap <b>Use my GPS</b>. Then tap <b>Pin is here, next</b>.</li>
       <li>Mark any danger, enter the thickness you measured, pick the ice type and what you saw, and add a photo if you like.</li>
-      <li>Tap <b>Submit report</b>. The date and time are added automatically. No name or account is needed.</li>
+      <li><b>Open water, someone went through, or 2" or less needs a photo.</b> Picking a danger opens your camera right away. Snap the picture and it's attached. If you truly can't, tick "I can't take a photo right now" and the report is marked <b>No photo, unverified</b>.</li>
+      <li>The app checks your GPS against the pin. Within half a mile, your report shows <b>📍 Posted on the ice</b>. Otherwise it shows <b>Posted remotely</b>. Your location itself is never saved or shown.</li>
+      <li>Tap <b>Submit report</b>. The date and time are added automatically. No name or account is needed. Each phone can post up to 5 reports an hour.</li>
     </ol>
     <h3>Keeping it accurate</h3>
     <ul>
       <li>Tap <b>Confirm</b> on a report if you saw the same thing. Tap <b>Flag as wrong</b> if it's bad info. Each phone gets one vote per report, and you can't vote on your own.</li>
-      <li>Reports flagged by 3 or more people, with more flags than confirmations, are hidden. Reports with as many flags as confirmations are marked <b>Disputed</b>.</li>
+      <li>A report flagged by 2 people fades out until someone confirms it. Reports flagged by 3 or more people, with more flags than confirmations, are hidden. Reports with as many flags as confirmations are marked <b>Disputed</b>.</li>
+      <li>When a report clearly clashes with 2 or more others posted within about half a mile and 12 hours (for example 2" next to several 8" reports, or open water next to thick ice), it's marked <b>Disputed: nearby reports disagree</b>. Ice can really vary near river mouths and current, so check it yourself.</li>
+      <li>Trust reports more when they're <b>📍 Posted on the ice</b>, have a photo, have confirmations, and come from a <b>★ Trusted reporter</b>.</li>
       <li>Each report shows its reporter's track record without any names: <b>New reporter</b>, <b>Regular reporter</b>, <b>★ Trusted reporter</b> (reports that others keep confirming), or <b>Often flagged</b>. Weigh reports accordingly.</li>
       <li>Tap <b>Share</b> on any report to post it to a Facebook group or text. The link opens the app right on that report.</li>
       <li>Every July 1 all reports are cleared so each ice season starts fresh.</li>
@@ -516,7 +534,7 @@ textarea{min-height:84px;resize:vertical}
 <div id="lightbox" class="hidden"><img alt="Report photo"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=2.6"></script>
-<script src="app.js?v=2.6"></script>
+<script src="config.js?v=2.7"></script>
+<script src="app.js?v=2.7"></script>
 </body>
 </html>
