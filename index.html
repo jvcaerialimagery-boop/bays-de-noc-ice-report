@@ -182,7 +182,9 @@ section h2{font-size:28px;margin-bottom:4px}
 /* sticky reminder */
 #installBtn{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#7cc4f2;color:var(--lake);font-weight:700;font-size:15px}
 #installBtn.hidden{display:none}
-@media(max-width:480px){.top .live{display:none}}
+#shareBtn{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:2px solid #7cc4f2;border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:15px}
+@media(max-width:480px){#shareBtn span{display:none}#shareBtn{width:40px;justify-content:center;padding:0}}
+@media(max-width:480px){.top .live{display:none}.top{gap:8px}.logo{width:28px;height:28px}.top h1{font-size:clamp(18px,5.4vw,24px)}}
 #howto{position:fixed;inset:0;z-index:4000;background:rgba(5,15,25,.55);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--safe-b))}
 #howto .in{background:#fff;width:100%;max-width:520px;border-radius:20px;padding:20px 18px;margin:0 10px}
 #howto h2{font-size:28px;margin-bottom:8px}
@@ -289,6 +291,7 @@ textarea{min-height:84px;resize:vertical}
   <div class="top">
     <svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#164266"/><rect y="300" width="512" height="70" fill="#dff0fa"/><rect y="370" width="512" height="142" fill="#061624"/><rect x="186" y="200" width="140" height="100" rx="10" fill="#d7263d"/><path d="M176 205 L256 130 L336 205Z" fill="#9b1226"/><rect x="236" y="240" width="40" height="60" fill="#fff"/></svg>
     <h1>Bays De Noc Ice Report</h1>
+    <button id="shareBtn" type="button" aria-label="Share this app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
     <button id="installBtn" class="hidden" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install</button>
     <div class="live" id="liveTxt">Loading…</div>
   </div>

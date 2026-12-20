@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "1.9", VERSION_DATE = "Dec 19, 2026";
+  const VERSION = "2.0", VERSION_DATE = "Dec 19, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -474,6 +474,15 @@
         try { await api.vote(id, t.dataset.vote); voted[id] = t.dataset.vote; store.set("bdn_votes", voted); toast(t.dataset.vote === "flag" ? "Flagged. Reports with 3 flags are hidden." : "Thanks for confirming"); load(); }
         catch { t.disabled = false; toast("Couldn't send that. Try again."); }
       }
+    });
+
+    // ---------- share button ----------
+    const SHARE_URL = "https://jvcaerialimagery-boop.github.io/bays-de-noc-ice-report/";
+    $("shareBtn").addEventListener("click", async () => {
+      const data = { title: "Bays De Noc Ice Report", text: "Live community ice reports for Little and Big Bay De Noc. Check conditions or post what you find. No ice is safe ice.", url: SHARE_URL };
+      if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(SHARE_URL); toast("Link copied. Paste it in a text or post."); }
+      catch { toast("Share this link: " + SHARE_URL); }
     });
 
     // ---------- install button ----------
