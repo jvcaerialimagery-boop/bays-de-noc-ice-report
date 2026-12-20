@@ -182,9 +182,18 @@ section h2{font-size:28px;margin-bottom:4px}
 /* sticky reminder */
 #installBtn{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#7cc4f2;color:var(--lake);font-weight:700;font-size:15px}
 #installBtn.hidden{display:none}
+#helpBtn{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid #7cc4f2;background:transparent;color:#fff;font:700 20px/1 Inter,sans-serif;display:grid;place-content:center}
 #shareBtn{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:2px solid #7cc4f2;border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:15px}
 @media(max-width:480px){#shareBtn span{display:none}#shareBtn{width:40px;justify-content:center;padding:0}}
-@media(max-width:480px){.top .live{display:none}.top{gap:8px}.logo{width:28px;height:28px}.top h1{font-size:clamp(18px,5.4vw,24px)}}
+@media(max-width:480px){.top .live{display:none}.top{gap:7px}.logo{width:28px;height:28px}#installBtn{padding:0 11px}}
+@media(max-width:420px){.logo{display:none}.top h1{white-space:normal;line-height:1;font-size:22px}}
+@media(max-width:480px){.top h1{font-size:clamp(18px,5.4vw,24px)}}
+#help{position:fixed;inset:0;z-index:4000;background:rgba(5,15,25,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 0 calc(64px + var(--safe-b))}
+#help .in{background:#fff;width:100%;max-width:600px;max-height:100%;overflow:auto;border-radius:20px;padding:20px 18px;margin:0 10px;font-size:16px}
+#help h2{font-size:30px;margin-bottom:6px}#help h3{font-size:22px;margin:16px 0 4px;color:var(--lake)}
+#help ul,#help ol{padding-left:22px;margin:4px 0}#help li{margin:6px 0}#help p{margin:6px 0}
+#help .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 4px 0 2px;vertical-align:-1px}
+#helpClose{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--lake);color:#fff;font-weight:700;font-size:17px;margin-top:14px;position:sticky;bottom:0}
 #howto{position:fixed;inset:0;z-index:4000;background:rgba(5,15,25,.55);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--safe-b))}
 #howto .in{background:#fff;width:100%;max-width:520px;border-radius:20px;padding:20px 18px;margin:0 10px}
 #howto h2{font-size:28px;margin-bottom:8px}
@@ -291,6 +300,7 @@ textarea{min-height:84px;resize:vertical}
   <div class="top">
     <svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#164266"/><rect y="300" width="512" height="70" fill="#dff0fa"/><rect y="370" width="512" height="142" fill="#061624"/><rect x="186" y="200" width="140" height="100" rx="10" fill="#d7263d"/><path d="M176 205 L256 130 L336 205Z" fill="#9b1226"/><rect x="236" y="240" width="40" height="60" fill="#fff"/></svg>
     <h1>Bays De Noc Ice Report</h1>
+    <button id="helpBtn" type="button" aria-label="How to use this app" title="How to use this app">?</button>
     <button id="shareBtn" type="button" aria-label="Share this app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
     <button id="installBtn" class="hidden" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install</button>
     <div class="live" id="liveTxt">Loading…</div>
@@ -459,11 +469,47 @@ textarea{min-height:84px;resize:vertical}
     <button type="button" id="howtoClose">Got it</button>
   </div>
 </div>
+<div id="help" class="hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="in">
+    <h2 id="helpTitle">How the Ice Report works</h2>
+    <p>A free, anonymous map where people on Little Bay De Noc and Big Bay De Noc share what the ice is doing right now. Everything comes from other users and none of it is checked. <b>No ice is safe ice.</b></p>
+    <h3>Reading the map</h3>
+    <ul>
+      <li>Use the tabs at the top to switch between <b>Little Bay</b> and <b>Big Bay</b>. Each has its own map.</li>
+      <li>Pins show reported thickness: <span class="dot" style="background:var(--red)"></span>red is under 4" or danger, <span class="dot" style="background:var(--amber)"></span>orange is 4" to 7.9", <span class="dot" style="background:var(--blue)"></span>blue is 8" or more, <span class="dot" style="background:#6b7d8c"></span>gray wasn't measured.</li>
+      <li>A pulsing red <b>!</b> pin means open water or someone went through. Those also show in the red banner at the top.</li>
+      <li>Anchor icons are boat launches. The list under the map shows the latest report near each one.</li>
+      <li>Pins fade as they age and disappear after 48 hours, because ice changes fast. Tap <b>Show up to 7 days</b> to see older ones.</li>
+      <li>Tap any pin for details, the exact time, and a photo if one was added.</li>
+    </ul>
+    <h3>Posting a report</h3>
+    <ol>
+      <li>Tap the red <b>+ Report ice</b> button.</li>
+      <li>Move the map until the red pin is on your spot, or tap <b>Use my GPS</b>. Then tap <b>Pin is here, next</b>.</li>
+      <li>Mark any danger, enter the thickness you measured, pick the ice type and what you saw, and add a photo if you like.</li>
+      <li>Tap <b>Submit report</b>. The date and time are added automatically. No name or account is needed.</li>
+    </ol>
+    <h3>Keeping it accurate</h3>
+    <ul>
+      <li>Tap <b>Confirm</b> on a report if you saw the same thing. Tap <b>Flag as wrong</b> if it's bad info. Reports flagged by 3 people are hidden.</li>
+      <li>Every July 1 all reports are cleared so each ice season starts fresh.</li>
+    </ul>
+    <h3>Handy extras</h3>
+    <ul>
+      <li><b>My spots:</b> move the map to a favorite spot and tap <b>Save the spot at map center</b>. If danger is reported within a mile, that spot turns red when you open the app.</li>
+      <li>The weather bar shows temperature, wind, gusts, and sunrise and sunset for the bay you're viewing.</li>
+      <li><b>Share</b> sends the app link to friends. <b>Install</b> puts the app on your home screen.</li>
+      <li>The thickness guide at the bottom gives general Michigan DNR guidance.</li>
+    </ul>
+    <p class="note" style="margin-top:12px">Always drill and check the ice yourself as you go, never go out alone, and carry ice picks and a throw rope. In an emergency call 911.</p>
+    <button type="button" id="helpClose">Got it</button>
+  </div>
+</div>
 <div id="toast" class="hidden" role="status"></div>
 <div id="lightbox" class="hidden"><img alt="Report photo"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=2.0"></script>
-<script src="app.js?v=2.0"></script>
+<script src="config.js?v=2.1"></script>
+<script src="app.js?v=2.1"></script>
 </body>
 </html>

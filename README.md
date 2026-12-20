@@ -77,6 +77,7 @@ Photos stay in Storage after the reset; to free that space, open Storage > photo
 
 ## Version history
 
+- **v2.1** (Dec 19, 2026): "?" button with a how-to guide; guide opens automatically on a first visit.
 - **v2.0** (Dec 19, 2026): Share button in the header (phone share sheet, or copies the link).
 - **v1.9** (Dec 19, 2026): Moved hosting to GitHub Pages; share preview points to the new address.
 - **v1.8** (Dec 19, 2026): Launch pins moved to Michigan DNR / Outdoor Michigan boat launch coordinates; Little Bay now Rapid River Mouth, Kipling, Hunters Point, Gladstone Marina, Escanaba River Mouth, Ludington Park, Stonington; Big Bay now Little Fishdam River, Big River, Nahma, Garden Bay, Fayette State Park.

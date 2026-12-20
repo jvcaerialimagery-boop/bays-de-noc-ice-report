@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "2.0", VERSION_DATE = "Dec 19, 2026";
+  const VERSION = "2.1", VERSION_DATE = "Dec 19, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -456,7 +456,7 @@
     $("refreshBtn").addEventListener("click", () => { load(); weather(); });
     $("saveSpotBtn").addEventListener("click", saveSpot);
     $("lightbox").addEventListener("click", () => $("lightbox").classList.add("hidden"));
-    addEventListener("keydown", (e) => { if (e.key === "Escape") { closeForm(); endPick(); $("lightbox").classList.add("hidden"); } });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") { closeForm(); endPick(); $("help").classList.add("hidden"); $("lightbox").classList.add("hidden"); } });
 
     document.addEventListener("click", async (e) => {
       const t = e.target.closest("[data-vote],[data-show],[data-ap],[data-spot],[data-delspot],[data-goto],[data-zoom]");
@@ -475,6 +475,15 @@
         catch { t.disabled = false; toast("Couldn't send that. Try again."); }
       }
     });
+
+    // ---------- help ----------
+    const openHelp = () => { $("help").classList.remove("hidden"); $("help").querySelector(".in").scrollTop = 0; };
+    const closeHelp = () => { $("help").classList.add("hidden"); store.set("bdn_seen_help", 1); };
+    $("helpBtn").addEventListener("click", openHelp);
+    $("helpClose").addEventListener("click", closeHelp);
+    $("help").addEventListener("click", (e) => { if (e.target.id === "help") closeHelp(); });
+    // First visit: show the guide right after the disclaimer.
+    $("enter").addEventListener("click", () => { if (!store.get("bdn_seen_help", 0)) setTimeout(openHelp, 300); });
 
     // ---------- share button ----------
     const SHARE_URL = "https://jvcaerialimagery-boop.github.io/bays-de-noc-ice-report/";
