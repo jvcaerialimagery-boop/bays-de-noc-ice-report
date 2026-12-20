@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "2.5", VERSION_DATE = "Dec 19, 2026";
+  const VERSION = "2.6", VERSION_DATE = "Dec 19, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -67,10 +67,19 @@
     },
     async list(bay, sinceH) {
       const since = new Date(sinceTime(sinceH)).toISOString();
-      const u = `${CFG.SUPABASE_URL}/rest/v1/reports?select=*&bay=eq.${bay}&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=500`;
-      const r = await fetch(u, { headers: this.h() });
+      const q = `bay=eq.${bay}&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=500`;
+      if (this.view !== false) {
+        const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/reports_public?select=*&${q}`, { headers: this.h() });
+        if (r.ok) { this.view = true; return r.json(); }
+        this.view = false; // reputation update not installed yet: fall back to the plain table
+      }
+      const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/reports?select=${COLS}&${q}`, { headers: this.h() });
       if (!r.ok) throw new Error("Could not load reports (" + r.status + ")");
       return r.json();
+    },
+    async get(id) {
+      const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/reports?select=id,bay,created_at&id=eq.${encodeURIComponent(id)}`, { headers: this.h() });
+      return r.ok ? (await r.json())[0] : null;
     },
     async upload(blob) {
       const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
@@ -81,17 +90,22 @@
       return path;
     },
     async add(rep) {
-      const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/reports`, {
-        method: "POST", headers: this.h({ "Content-Type": "application/json", Prefer: "return=representation" }), body: JSON.stringify(rep)
+      const post = (body) => fetch(`${CFG.SUPABASE_URL}/rest/v1/reports?select=${COLS}`, {
+        method: "POST", headers: this.h({ "Content-Type": "application/json", Prefer: "return=representation" }), body: JSON.stringify(body)
       });
-      if (!r.ok) throw new Error("Could not save report (" + r.status + ")");
+      let r = await post(Object.assign({ reporter_id: DEVICE }, rep));
+      if (!r.ok && r.status === 400) r = await post(rep); // older database without reporter IDs
+      if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch {} throw new Error(/hour|minute/.test(m) ? m : "Could not save report (" + r.status + ")"); }
       return (await r.json())[0];
     },
     async vote(id, kind) {
-      const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/vote_report`, {
-        method: "POST", headers: this.h({ "Content-Type": "application/json" }), body: JSON.stringify({ rid: id, kind })
+      const call = (body) => fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/vote_report`, {
+        method: "POST", headers: this.h({ "Content-Type": "application/json" }), body: JSON.stringify(body)
       });
+      let r = await call({ rid: id, kind, voter: DEVICE });
+      if (!r.ok && (r.status === 404 || r.status === 400)) r = await call({ rid: id, kind });
       if (!r.ok) throw new Error("Vote failed");
+      try { return await r.json(); } catch { return "ok"; }
     },
     photoUrl(p) { return `${CFG.SUPABASE_URL}/storage/v1/object/public/photos/${p}`; }
   } : {
@@ -105,6 +119,7 @@
       return this.all().filter((r) => r.bay === bay && new Date(r.created_at) >= sinceTime(sinceH) && r.flags < 3)
         .sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
     },
+    async get(id) { return this.all().find((r) => r.id === id) || null; },
     async upload(blob) {
       return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
     },
@@ -126,9 +141,9 @@
     const t = (h) => new Date(Date.now() - h * H).toISOString();
     const s = (o) => Object.assign({ id: "sample-" + Math.random().toString(36).slice(2), confirms: 0, flags: 0, photo_path: null, sample: true }, o);
     return [
-      s({ bay: "little", created_at: t(1.5), lat: 45.836, lng: -87.003, access_point: "Gladstone Marina", thickness_in: 6.5, ice_type: "clear", conditions: ["snow"], travel: "foot", danger: "none", notes: "Sample report. Good clear ice off the harbor, drilled every 100 ft.", confirms: 3 }),
+      s({ bay: "little", created_at: t(1.5), lat: 45.836, lng: -87.003, access_point: "Gladstone Marina", thickness_in: 6.5, ice_type: "clear", conditions: ["snow"], travel: "foot", danger: "none", notes: "Sample report. Good clear ice off the harbor, drilled every 100 ft.", confirms: 3, rep_reports: 6, rep_confirms: 11, rep_flags: 1 }),
       s({ bay: "little", created_at: t(3), lat: 45.905, lng: -86.975, access_point: "Rapid River Mouth", thickness_in: null, ice_type: "slush", conditions: ["open_near", "current"], travel: "none", danger: "open_water", notes: "Sample report. Open water at the river mouth, stay well south." }),
-      s({ bay: "little", created_at: t(9), lat: 45.78, lng: -87.025, access_point: "Kipling", thickness_in: 3.5, ice_type: "white", conditions: ["cracks", "water_on"], travel: "foot", danger: "none", notes: "Sample report. Thin and wet near shore." }),
+      s({ bay: "little", created_at: t(9), lat: 45.78, lng: -87.025, access_point: "Kipling", thickness_in: 3.5, ice_type: "white", conditions: ["cracks", "water_on"], travel: "foot", danger: "none", notes: "Sample report. Thin and wet near shore.", flags: 1, rep_reports: 1, rep_confirms: 0, rep_flags: 1 }),
       s({ bay: "little", created_at: t(30), lat: 45.752, lng: -87.03, access_point: "Escanaba (Ludington Park)", thickness_in: 9, ice_type: "mixed", conditions: ["ridge"], travel: "atv", danger: "none", notes: "Sample report. Pressure ridge about a quarter mile out." }),
       s({ bay: "big", created_at: t(2), lat: 45.79, lng: -86.575, access_point: "Garden Bay", thickness_in: 7, ice_type: "clear", conditions: [], travel: "sled", danger: "none", notes: "Sample report. Solid in Garden Bay.", confirms: 2 }),
       s({ bay: "big", created_at: t(6), lat: 45.835, lng: -86.68, access_point: "Nahma", thickness_in: 2.5, ice_type: "clear", conditions: ["cracks", "current"], travel: "foot", danger: "went_through", notes: "Sample report. Leg went through near the Sturgeon River mouth. Stay off." }),
@@ -142,6 +157,12 @@
   let reports = [];
   let map, layer, apLayer, meMarker, pickLatLng = null, photoBlob = null;
   const voted = store.get("bdn_votes", {});
+  const mine = store.get("bdn_mine", {});
+  // Anonymous ID for this phone: never shown to anyone, used only to build a reporter track record and stop double-voting.
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+  let DEVICE = store.get("bdn_device", null);
+  if (!DEVICE) { DEVICE = uuid(); store.set("bdn_device", DEVICE); }
+  const COLS = "id,created_at,bay,lat,lng,access_point,thickness_in,ice_type,conditions,travel,danger,notes,photo_path,confirms,flags";
 
   // ---------- gate ----------
   function gate() {
@@ -217,11 +238,13 @@
       return `<span class="tag${/open_near|current|cracks|soft|water_on/.test(c) ? " bad" : ""}">${esc(l)}</span>`;
     });
     if (r.danger && r.danger !== "none") tags.unshift(`<span class="tag bad">${esc(DANGER[r.danger])}</span>`);
-    const v = voted[r.id];
+    const v = voted[r.id] || mine[r.id];
+    if (r.flags >= 1 && r.flags >= (r.confirms || 0)) tags.push(`<span class="tag bad">Disputed: ${+r.flags} flag${r.flags > 1 ? "s" : ""}</span>`);
     return `<article class="card rep ${lv === "danger" ? "danger" : ""} ${a > 24 ? "old" : ""}" id="r-${esc(r.id)}">
       <div class="thk" style="background:${COLOR[lv]}">${esc(thkTxt(r))}<small>${r.thickness_in == null ? "not measured" : "thick"}</small></div>
       <h3>${esc(ICE[r.ice_type] || "Ice")}${r.access_point ? " near " + esc(r.access_point) : ""}</h3>
       <div class="when">${esc(stamp(r.created_at))} · ${esc(ago(r.created_at))} · ${esc(TRAVEL[r.travel] || "")}</div>
+      ${repBadge(r)}
       <div class="tags">${tags.join("")}</div>
       ${r.notes ? `<p>${esc(r.notes)}</p>` : ""}
       ${r.photo_path ? `<img loading="lazy" src="${esc(api.photoUrl(r.photo_path))}" alt="Photo from this report" data-zoom>` : ""}
@@ -229,8 +252,35 @@
         <button data-vote="confirm" data-id="${esc(r.id)}" ${v ? "disabled" : ""}>✓ Confirm (${+r.confirms || 0})</button>
         <button data-vote="flag" data-id="${esc(r.id)}" ${v ? "disabled" : ""}>Flag as wrong</button>
         <button data-show="${esc(r.id)}">Show on map</button>
+        <button data-share="${esc(r.id)}">Share</button>
       </div>
     </article>`;
+  }
+  // Reporter track record, built from how other people voted on this reporter's reports.
+  function repBadge(r) {
+    if (mine[r.id]) return `<div class="repb you">Your report</div>`;
+    if (r.rep_reports == null || r.rep_reports < 1) return "";
+    const n = +r.rep_reports, c = +r.rep_confirms || 0, f = +r.rep_flags || 0;
+    const rec = `${n} report${n === 1 ? "" : "s"} · ${c} confirm${c === 1 ? "" : "s"} · ${f} flag${f === 1 ? "" : "s"}`;
+    let cls = "new", label = "New reporter";
+    if (f >= 3 && f > c) { cls = "bad"; label = "Often flagged"; }
+    else if (n >= 3 && c >= 5 && f * 4 <= c) { cls = "good"; label = "★ Trusted reporter"; }
+    else if (n >= 3) { cls = "reg"; label = "Regular reporter"; }
+    return `<div class="repb ${cls}"><b>${label}</b> · ${esc(rec)}</div>`;
+  }
+  function shareText(r) {
+    const d = r.danger && r.danger !== "none" ? DANGER[r.danger].toUpperCase() + ": " : "";
+    const where = r.access_point ? " near " + r.access_point : "";
+    const thk = r.thickness_in == null ? "" : ` ${+r.thickness_in}" ${(ICE[r.ice_type] || "ice").toLowerCase()}.`;
+    return `${d}${CFG.BAYS[r.bay].name}${where}, ${stamp(r.created_at)}.${thk} User-submitted report, no ice is safe ice.`;
+  }
+  async function shareReport(id) {
+    const r = reports.find((x) => x.id === id); if (!r) return;
+    const url = location.origin + location.pathname + "?r=" + encodeURIComponent(id) + "#" + r.bay;
+    const text = shareText(r);
+    if (navigator.share) { try { await navigator.share({ title: "Bays De Noc Ice Report", text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(text + " " + url); toast("Report and link copied. Paste it in your group."); }
+    catch { toast(url); }
   }
   function render() {
     const vis = reports.filter((r) => showOld || ageH(r) <= FRESH_H);
@@ -416,6 +466,7 @@
     try {
       if (photoBlob) rep.photo_path = await api.upload(photoBlob);
       const saved = await api.add(rep);
+      if (saved && saved.id) { mine[saved.id] = 1; store.set("bdn_mine", mine); }
       closeForm(); resetForm();
       toast("Thanks! Report posted " + stamp(saved.created_at));
       await load();
@@ -477,10 +528,11 @@
     addEventListener("keydown", (e) => { if (e.key === "Escape") { closeForm(); endPick(); $("help").classList.add("hidden"); $("lightbox").classList.add("hidden"); } });
 
     document.addEventListener("click", async (e) => {
-      const t = e.target.closest("[data-vote],[data-show],[data-ap],[data-spot],[data-delspot],[data-goto],[data-zoom]");
+      const t = e.target.closest("[data-vote],[data-share],[data-show],[data-ap],[data-spot],[data-delspot],[data-goto],[data-zoom]");
       if (!t) return;
       if (t.dataset.goto) { e.preventDefault(); const el = document.getElementById("r-" + t.dataset.goto); if (!showOld && !el) return; map.closePopup(); el && el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (t.dataset.zoom !== undefined) { $("lightbox").querySelector("img").src = t.src; $("lightbox").classList.remove("hidden"); return; }
+      if (t.dataset.share) return shareReport(t.dataset.share);
       if (t.dataset.show) return showReport(t.dataset.show);
       if (t.dataset.ap) { const p = CFG.BAYS[bay].access.find((x) => x.id === t.dataset.ap); $("mapwrap").scrollIntoView({ behavior: "smooth" }); map.setView([p.lat, p.lng], 13); return; }
       if (t.dataset.spot) { const s = store.get("bdn_spots", []).find((x) => x.id === t.dataset.spot); if (s) { $("mapwrap").scrollIntoView({ behavior: "smooth" }); map.setView([s.lat, s.lng], 14); } return; }
@@ -489,7 +541,14 @@
         const id = t.dataset.id;
         if (voted[id]) return;
         t.disabled = true;
-        try { await api.vote(id, t.dataset.vote); voted[id] = t.dataset.vote; store.set("bdn_votes", voted); toast(t.dataset.vote === "flag" ? "Flagged. Reports with 3 flags are hidden." : "Thanks for confirming"); load(); }
+        try {
+          const res = await api.vote(id, t.dataset.vote);
+          voted[id] = t.dataset.vote; store.set("bdn_votes", voted);
+          if (res === "own") toast("You can't confirm or flag your own report.");
+          else if (res === "dup") toast("You already voted on this report.");
+          else toast(t.dataset.vote === "flag" ? "Flagged. Reports flagged by 3+ people that outnumber confirmations are hidden." : "Thanks for confirming");
+          load();
+        }
         catch { t.disabled = false; toast("Couldn't send that. Try again."); }
       }
     });
@@ -543,6 +602,19 @@
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
     setBay(bay, false);
+    // Opened from a shared report link (?r=<id>): jump to that report.
+    const rid = new URLSearchParams(location.search).get("r");
+    if (rid) (async () => {
+      try {
+        const r = await api.get(rid);
+        if (!r) return toast("That report is no longer available. Ice reports expire after 48 hours.");
+        if (r.bay !== bay) setBay(r.bay);
+        if (ageH(r) > FRESH_H && !showOld) { showOld = true; $("oldBtn").setAttribute("aria-pressed", true); }
+        await load();
+        const go = () => { if ($("gate").classList.contains("hidden")) { showReport(rid); const el = document.getElementById("r-" + rid); el && el.classList.add("hl"); } else setTimeout(go, 500); };
+        go();
+      } catch {}
+    })();
     setInterval(() => { if (!document.hidden) load(); }, 90e3);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); weather(); } });
   }

@@ -165,6 +165,9 @@ section h2{font-size:28px;margin-bottom:4px}
 .rep .acts button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:14px;font-weight:600}
 .rep .acts button:disabled{opacity:.55}
 .rep.old{opacity:.6}
+.repb{font-size:13px;margin-top:4px;color:var(--mute)}.repb b{font-weight:700}
+.repb.good b{color:var(--green)}.repb.bad b{color:var(--red)}.repb.new b{color:#6b7d8c}.repb.reg b{color:var(--blue)}.repb.you{color:var(--lake);font-weight:700}
+.rep.hl{outline:3px solid #ffb703;outline-offset:2px}
 .rep.danger{border:2px solid var(--red);background:#fff7f8}
 .empty{padding:22px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:var(--r)}
 
@@ -492,7 +495,10 @@ textarea{min-height:84px;resize:vertical}
     </ol>
     <h3>Keeping it accurate</h3>
     <ul>
-      <li>Tap <b>Confirm</b> on a report if you saw the same thing. Tap <b>Flag as wrong</b> if it's bad info. Reports flagged by 3 people are hidden.</li>
+      <li>Tap <b>Confirm</b> on a report if you saw the same thing. Tap <b>Flag as wrong</b> if it's bad info. Each phone gets one vote per report, and you can't vote on your own.</li>
+      <li>Reports flagged by 3 or more people, with more flags than confirmations, are hidden. Reports with as many flags as confirmations are marked <b>Disputed</b>.</li>
+      <li>Each report shows its reporter's track record without any names: <b>New reporter</b>, <b>Regular reporter</b>, <b>★ Trusted reporter</b> (reports that others keep confirming), or <b>Often flagged</b>. Weigh reports accordingly.</li>
+      <li>Tap <b>Share</b> on any report to post it to a Facebook group or text. The link opens the app right on that report.</li>
       <li>Every July 1 all reports are cleared so each ice season starts fresh.</li>
     </ul>
     <h3>Handy extras</h3>
@@ -510,7 +516,7 @@ textarea{min-height:84px;resize:vertical}
 <div id="lightbox" class="hidden"><img alt="Report photo"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=2.5"></script>
-<script src="app.js?v=2.5"></script>
+<script src="config.js?v=2.6"></script>
+<script src="app.js?v=2.6"></script>
 </body>
 </html>
