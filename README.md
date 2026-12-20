@@ -77,6 +77,7 @@ Photos stay in Storage after the reset; to free that space, open Storage > photo
 
 ## Version history
 
+- **v2.3** (Dec 19, 2026): Added Saunders Point and Lake Shore Dr at Marble Ave (Gladstone) access points, placed from local pins.
 - **v2.2** (Dec 19, 2026): Fixed "find my location" (it was held back by the bay-locked map); switches to the right bay tab automatically, and explains when location is blocked or you are away from the bay.
 - **v2.1** (Dec 19, 2026): "?" button with a how-to guide; guide opens automatically on a first visit.
 - **v2.0** (Dec 19, 2026): Share button in the header (phone share sheet, or copies the link).
