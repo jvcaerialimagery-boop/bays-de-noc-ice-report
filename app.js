@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "3.2", VERSION_DATE = "Dec 21, 2026";
+  const VERSION = "3.3", VERSION_DATE = "Dec 21, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -562,11 +562,15 @@
     if (!LIVE) $("demoNote").classList.remove("hidden");
     $("condChips").innerHTML = CONDS.map(([v, l]) => `<label><input type="checkbox" value="${v}"><span>${l}</span></label>`).join("");
     $("gd").innerHTML = [
-      ["2\" or less", 8, "var(--red)", "Stay off"],
-      ["4\"", 25, "var(--amber)", "Walking, ice fishing on foot"],
-      ["5\" to 7\"", 42, "#5b9bd5", "Snowmobile or ATV"],
-      ["8\" to 12\"", 66, "var(--blue)", "Car or small pickup"],
-      ["12\" to 15\"", 100, "var(--lake)", "Medium truck"]
+      ["Under 4\"", 12, "var(--red)", "Stay off"],
+      ["4\"", 20, "var(--amber)", "On foot, ice fishing"],
+      ["5\" to 7\"", 35, "var(--amber)", "Snowmobile or small ATV"],
+      ["7\" to 8\"", 40, "var(--amber)", "Side-by-side ATV"],
+      ["9\" to 10\"", 50, "var(--blue)", "Small car or SUV"],
+      ["11\" to 12\"", 60, "var(--blue)", "Medium SUV or small truck"],
+      ["13\"", 66, "#5b2fb0", "Medium truck"],
+      ["16\" to 17\"", 85, "#5b2fb0", "Heavy-duty truck"],
+      ["20\" or more", 100, "#5b2fb0", "Heavy truck + wheelhouse"]
     ].map(([a, w, c, t]) => `<div class="g"><b>${a}</b><div class="bar" style="width:${w}%;min-width:fit-content;background:${c}">${t}</div></div>`).join("");
 
     if (typeof L === "undefined") { $("map").innerHTML = '<div class="empty" style="margin:20px">The map could not load. Check your signal and refresh.</div>'; }

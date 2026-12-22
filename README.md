@@ -77,6 +77,7 @@ Photos stay in Storage after the reset; to free that space, open Storage > photo
 
 ## Version history
 
+- **v3.3** (Dec 21, 2026): Thickness guide now matches Minnesota DNR guidelines for new, clear ice, credited correctly.
 - **v3.2** (Dec 21, 2026): New purple pin color for 12" or more.
 - **v3.1** (Dec 21, 2026): New link-preview picture made from the photo.
 - **v3.0** (Dec 21, 2026): Opening screen uses the clean original photo.
