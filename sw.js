@@ -1,6 +1,6 @@
 // Bays De Noc Ice Report service worker: makes the app installable and lets the page shell open with weak signal.
 // Reports, weather and map tiles always come fresh from the network.
-const CACHE = "bdn-shell-v3.1";
+const CACHE = "bdn-shell-v3.2";
 const SHELL = ["./", "index.html", "app.js", "config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

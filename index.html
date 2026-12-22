@@ -107,6 +107,7 @@ main{max-width:1240px;margin:0 auto;padding:0 0 20px}
 .pin.thin{background:var(--red)}
 .pin.mid{background:var(--amber)}
 .pin.thick{background:var(--blue)}
+.pin.xthick{background:#5b2fb0}
 .pin.unk{background:#6b7d8c}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(215,38,61,.7)}70%{box-shadow:0 0 0 8px rgba(215,38,61,0)}100%{box-shadow:0 0 0 0 rgba(215,38,61,0)}}
 @media(prefers-reduced-motion:reduce){.pin.danger{animation:none}}
@@ -269,7 +270,7 @@ textarea{min-height:84px;resize:vertical}
 <!-- ============ DISCLAIMER GATE ============ -->
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="hero">
-    <img class="heroimg" src="gate-hero-800.jpg?v=3.1" srcset="gate-hero-800.jpg?v=3.1 800w, gate-hero.jpg?v=3.1 1195w" sizes="100vw" alt="Ice shacks and an angler on the frozen bay at sunset, with a lighthouse on shore" width="1195" height="1090">
+    <img class="heroimg" src="gate-hero-800.jpg?v=3.2" srcset="gate-hero-800.jpg?v=3.2 800w, gate-hero.jpg?v=3.2 1195w" sizes="100vw" alt="Ice shacks and an angler on the frozen bay at sunset, with a lighthouse on shore" width="1195" height="1090">
     <h1 id="gateTitle">Bays De Noc Ice Report<small>Little Bay De Noc · Big Bay De Noc</small></h1>
   </div>
   <div class="box">
@@ -320,7 +321,7 @@ textarea{min-height:84px;resize:vertical}
     <button class="fab" id="gpsBtn" aria-label="Show my location" title="Show my location"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     <button class="fab" id="addBtn">+ Report ice</button>
   </div>
-  <div id="legend"><div><i style="background:var(--red)"></i>Danger or under 4"</div><div><i style="background:var(--amber)"></i>4" to 7.9"</div><div><i style="background:var(--blue)"></i>8" and up</div><div><i style="background:#6b7d8c"></i>Not measured</div></div>
+  <div id="legend"><div><i style="background:var(--red)"></i>Danger or under 4"</div><div><i style="background:var(--amber)"></i>4" to 7.9"</div><div><i style="background:var(--blue)"></i>8" to 11.9"</div><div><i style="background:#5b2fb0"></i>12" and up</div><div><i style="background:#6b7d8c"></i>Not measured</div></div>
 
   <div class="split">
     <div>
@@ -466,7 +467,7 @@ textarea{min-height:84px;resize:vertical}
     <h3>Reading the map</h3>
     <ul>
       <li>Use the tabs at the top to switch between <b>Little Bay</b> and <b>Big Bay</b>. Each has its own map.</li>
-      <li>Pins show reported thickness: <span class="dot" style="background:var(--red)"></span>red is under 4" or danger, <span class="dot" style="background:var(--amber)"></span>orange is 4" to 7.9", <span class="dot" style="background:var(--blue)"></span>blue is 8" or more, <span class="dot" style="background:#6b7d8c"></span>gray wasn't measured.</li>
+      <li>Pins show reported thickness: <span class="dot" style="background:var(--red)"></span>red is under 4" or danger, <span class="dot" style="background:var(--amber)"></span>orange is 4" to 7.9", <span class="dot" style="background:var(--blue)"></span>blue is 8" to 11.9", <span class="dot" style="background:#5b2fb0"></span>purple is 12" or more, <span class="dot" style="background:#6b7d8c"></span>gray wasn't measured.</li>
       <li>A pulsing red <b>!</b> pin means open water or someone went through. Those also show in the red banner at the top.</li>
       <li>Anchor icons are boat launches. The list under the map shows the latest report near each one.</li>
       <li>Pins fade as they age and disappear after 48 hours, because ice changes fast. Tap <b>Show up to 7 days</b> to see older ones.</li>
@@ -507,7 +508,7 @@ textarea{min-height:84px;resize:vertical}
 <div id="lightbox" class="hidden"><img alt="Report photo"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=3.1"></script>
-<script src="app.js?v=3.1"></script>
+<script src="config.js?v=3.2"></script>
+<script src="app.js?v=3.2"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "3.1", VERSION_DATE = "Dec 21, 2026";
+  const VERSION = "3.2", VERSION_DATE = "Dec 21, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -49,9 +49,10 @@
     if (r.thickness_in == null) return "unk";
     if (r.thickness_in < 4) return "thin";
     if (r.thickness_in < 8) return "mid";
-    return "thick";
+    if (r.thickness_in < 12) return "thick";
+    return "xthick";
   }
-  const COLOR = { danger: "var(--red)", thin: "var(--red)", mid: "var(--amber)", thick: "var(--blue)", unk: "#6b7d8c" };
+  const COLOR = { danger: "var(--red)", thin: "var(--red)", mid: "var(--amber)", thick: "var(--blue)", xthick: "#5b2fb0", unk: "#6b7d8c" };
   const thkTxt = (r) => r.thickness_in == null ? "?" : (+r.thickness_in) + '"';
   function toast(msg) {
     const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
