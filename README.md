@@ -77,6 +77,7 @@ Photos stay in Storage after the reset; to free that space, open Storage > photo
 
 ## Version history
 
+- **v2.9** (Dec 21, 2026): New photo scene on the opening screen.
 - **v2.8** (Dec 20, 2026): Disclaimer combined into a single checkbox, same wording.
 - **v2.7** (Dec 20, 2026): "Posted on the ice" vs "Posted remotely" from GPS; danger and 2" or less reports need a photo, and the camera opens automatically; Disputed tag when a report clashes with nearby ones; reports with 2 flags fade until confirmed; 5 reports per hour per phone. Needs `update-v2.7.sql` run once in Supabase.
 - **v2.6** (Dec 20, 2026): Share button on every report with a link straight to it; anonymous reporter track record (New / Regular / Trusted / Often flagged); one vote per phone, no voting on your own report; Disputed tag. (Database part now included in `update-v2.7.sql`.)
