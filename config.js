@@ -19,6 +19,8 @@ window.ICE_CONFIG = {
       // Launch locations from Michigan DNR / Outdoor Michigan boat launch records (outdoormichigan.org, CC0).
       access: [
         { id: "rapid",     name: "Rapid River Mouth",           lat: 45.91464, lng: -86.96549 },
+        { id: "redgate",   name: "Red Gate (Days River access, Bayshore Dr)", lat: 45.89807, lng: -86.98872 },
+        { id: "yellowgate", name: "Yellow Gate (Bayshore Dr, near Kipling)", lat: 45.88562, lng: -86.99570 },
         { id: "kipling",   name: "Kipling",                     lat: 45.86334, lng: -87.01822 },
         { id: "hunters",   name: "Hunters Point",               lat: 45.84489, lng: -86.97610 },
         { id: "saunders",  name: "Saunders Point",              lat: 45.84750, lng: -86.99950 },
