@@ -1,7 +1,7 @@
 // Bays De Noc Ice Report — app logic. Plain script, no build step.
 (function () {
   "use strict";
-  const VERSION = "3.0", VERSION_DATE = "Dec 21, 2026";
+  const VERSION = "3.1", VERSION_DATE = "Dec 21, 2026";
   const CFG = window.ICE_CONFIG;
   const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const TZ = "America/Detroit";
@@ -639,7 +639,7 @@
     $("enter").addEventListener("click", () => { if (!store.get("bdn_seen_help", 0)) setTimeout(openHelp, 300); });
 
     // ---------- share button ----------
-    const SHARE_URL = "https://jvcaerialimagery-boop.github.io/bays-de-noc-ice-report/";
+    const SHARE_URL = "https://jvcaerialimagery-boop.github.io/bays-de-noc-ice-report/?s=3"; // new query string makes Facebook and Messenger fetch the new preview picture
     $("shareBtn").addEventListener("click", async () => {
       const data = { title: "Bays De Noc Ice Report", text: "Live community ice reports for Little and Big Bay De Noc. Check conditions or post what you find. No ice is safe ice.", url: SHARE_URL };
       if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === "AbortError") return; } }
